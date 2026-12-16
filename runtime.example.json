@@ -1,0 +1,4 @@
+{
+  "python": "/absolute/path/to/asr-venv/bin/python",
+  "cache": "/absolute/path/to/asr-hf"
+}

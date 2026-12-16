@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>口播工作台 · 达芬奇</title>
+<style>
+:root{color-scheme:dark;--canvas:#101215;--panel:#191c20;--bar:#1e2227;--faint:#262a30;--line:#31353b;--text:#e7ebee;--muted:#99a3ac;--mint:#64e1c3;--orange:#eeaa79;--pink:#f08fa5;--mono:ui-monospace,"SF Mono",Menlo,monospace;--type:17px}
+*{box-sizing:border-box}body{margin:0;color:var(--text);background:var(--canvas);font:14px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;display:flex;flex-direction:column;height:100vh;min-height:655px;min-width:930px;user-select:none;-webkit-user-select:none}
+button,input,select,textarea{font:inherit;color:inherit;outline:none}button,select{cursor:pointer;border:0;background:none;padding:0;border-radius:6px;white-space:nowrap}button,header,.row,.tools,.left,.right,.legend,.label,.switch,.file,.tags,.top,.stat,.controls,.line,.src,.group{display:flex;align-items:center}button{justify-content:center;gap:7px;font-weight:500;transition:background .13s}button:hover{background:#ffffff0e;color:white}button:focus-visible,select:focus-visible{outline:1px solid var(--mint)}button:disabled{opacity:.35;cursor:default}button.active{color:var(--mint)}svg{display:block;width:17px;height:17px;stroke-width:1.7;flex:none}
+header{height:67px;padding:0 23px;border-bottom:1px solid var(--line);justify-content:space-between;background:#171a1e;position:relative;flex-shrink:0}
+.brand{display:flex;align-items:center;gap:11px;font-size:18px;font-weight:630;letter-spacing:.25px}.brand svg{width:33px;height:33px}.badge{border:1px solid #41484d;padding:3px 6px 3px;font-size:10px;letter-spacing:.7px;color:#b4bfc7;border-radius:5px;font-weight:500}
+nav{display:flex;gap:25px;height:100%;position:absolute;left:50%;transform:translateX(-50%)}nav button{font-size:15px;gap:9px;border-radius:0;border-bottom:2px solid transparent;color:#abb3bd;padding:3px 15px 0}nav button.active{border-color:var(--mint);background:linear-gradient(transparent 55%,#6addbd0b)}
+nav svg{width:19px;height:19px}.dot{display:inline-block;flex-shrink:0;width:6px;height:6px;border-radius:99px;background:currentColor}.status{gap:8px;color:#a8b1b9;font-size:12px}.status .dot{color:var(--mint);box-shadow:0 0 9px #6effce42}.status button{margin-left:13px}
+.primary{color:#0c2b26;background:var(--mint);font-weight:620;padding:10px 16px 10px}.primary:hover{color:#062d26;background:#92f4db}.primary svg{stroke-width:2}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(347px,32vw,490px);gap:10px;padding:12px 14px 10px;min-height:0;flex:1}
+.panel{background:var(--panel);border:1px solid #2c3036;border-radius:11px;overflow:hidden}
+.left,.right{flex-direction:column;align-items:stretch;min-height:0}.left{position:relative}
+.tools{height:59px;flex-shrink:0;gap:9px;border-bottom:1px solid var(--line);padding:0 19px}
+input[type=search]{width:100%;min-width:0;outline:none;border:0;background:transparent;font-size:13px}input::placeholder{color:#89929d}
+#find{background:#121518;border:1px solid #333940;border-radius:7px;height:34px;padding:0 9px;gap:7px;color:#a7b0ba;max-width:310px;flex:1;min-width:105px}
+#find:focus-within{border-color:var(--mint)}#hits{white-space:nowrap;font:11px var(--mono);color:var(--mint)}
+kbd{border-radius:4px;background:#25292d;color:#9da4ab;font:11px var(--mono);padding:3px 5px;white-space:nowrap}input:focus~kbd{display:none}
+.spacer{flex:1}.sep{height:17px;width:1px;background:#393e44;flex-shrink:0}.tools button,.controls button{height:31px;min-width:31px;color:#b6bfc8;font-size:13px}
+.tools button.on{color:var(--mint);background:#233f3a}.tools .txt{padding:0 9px}.tools select,#picker{appearance:none;-webkit-appearance:none;border:none;background:transparent;color:#d4d9dd;font-size:13px;padding:5px 21px 5px 0;cursor:pointer;max-width:150px}
+.picker{position:relative;display:flex;gap:8px;align-items:center;color:#9ca5af}.picker svg:last-child{pointer-events:none;position:absolute;right:0;width:14px}
+.legend{gap:20px;color:var(--muted);font-size:12px;padding:13px 22px 6px}.legend .row{gap:6px}.legend strong{font-weight:500;color:#c9cfd6}.orange{color:var(--orange)}.mint{color:var(--mint)}.pink{color:var(--pink)}
+#text,#captions{flex:1;overflow:auto;padding:0 23px 36px;outline:none;scroll-padding-block:48px}
+::-webkit-scrollbar{width:7px}::-webkit-scrollbar-thumb{background:#454a52;border-radius:8px}
+.file{gap:10px;color:#abb5bf;font-size:12px;margin:17px 0 12px;font-weight:520;letter-spacing:.2px}
+.file i{color:#c3ccd3;border-radius:4px;background:#30353c;font:11px var(--mono);padding:3px 6px;font-style:normal}.file.sel i{color:var(--mint);background:#213e39}
+.file.sel{color:var(--mint)}.file:after{content:'';height:1px;background:var(--line);flex:1}
+.file small{font:11px var(--mono);font-variant-numeric:tabular-nums;color:#86919e}
+p{position:relative;padding:0 0 0 64px;margin:0 0 11px;font-size:var(--type);line-height:1.94;word-break:break-all;letter-spacing:.3px;color:#e0e4e9;font-weight:400;cursor:text}
+p:before{content:attr(data-t);position:absolute;left:0;top:8px;font:12px var(--mono);color:#7e8a97;letter-spacing:0}
+p.focus:before{color:var(--mint)}.w{border-radius:2px}.w:hover{background:#424c56}.gap{font: .76em var(--mono);color:#818d99;padding:0 4px;white-space:nowrap;letter-spacing:0}.auto{color:#d6956b;text-decoration:line-through;text-decoration-color:#b57954}.hand{color:var(--pink);text-decoration:line-through}.restore{color:var(--mint);background:#203f3a}.hit{background:#835733;color:white}.chosen{background:#205f57;color:#c1fff1;box-shadow:0 0 0 2px #205f57}.live{background:#84ddca;color:#101816}
+[hidden]{display:none!important}
+#pop{position:fixed;z-index:9;background:#343a42;padding:4px;border-radius:8px;gap:2px;box-shadow:0 4px 20px #090a0b88;border:1px solid #555e67}#pop button{padding:6px 12px;font-size:13px}
+.right{gap:10px}.monitor{flex-shrink:0}.top{justify-content:space-between;min-height:50px;padding:0 17px;gap:10px}.top b{font-size:14px;font-weight:570;letter-spacing:.15px}.switch{background:#101317;padding:3px;gap:2px;border-radius:7px}.switch button{font-size:12px;color:#99a4ad;padding:4px 12px;border-radius:5px}.switch button.active{color:#e8f7f4;background:#333c42}
+.screen{position:relative;aspect-ratio:16/9;width:100%;max-height:32vh;background:#080a0b;overflow:hidden}
+video{width:100%;height:100%;object-fit:contain;display:block;filter:contrast(1.23) saturate(1.34) brightness(1.09)}
+#sub{position:absolute;bottom:9%;left:5%;right:5%;text-align:center;color:white;text-shadow:0 1px 4px #000,0 0 2px #000;font-size:clamp(15px,1.27vw,21px);font-weight:650;letter-spacing:.5px;pointer-events:none}
+.controls{height:51px;padding:0 14px;gap:5px;justify-content:space-between}.controls .row{gap:4px}.controls svg{width:18px;height:18px}.controls #toggle{color:#f3f7f8}.controls #toggle svg{width:21px;height:21px}.controls .on{color:var(--mint)}
+#now{font:12px var(--mono);color:var(--mint);min-width:80px}.inspector{flex:1;min-height:0;overflow:auto}.inspector .top{min-height:47px;border-bottom:1px solid var(--line)}.inspector .top span{font-size:12px;color:#9ba7b3}
+#details{padding:16px 18px 18px}.data{font:12px var(--mono);color:var(--muted);gap:9px}.data svg{width:15px;height:15px}.quote{font-size:17px;line-height:1.6;color:#f3f6f8;margin:11px 0 12px;max-height:80px;overflow:auto}
+.action{gap:9px;margin-top:16px}.action button,.ghost{padding:9px 12px;font-size:13px;border:1px solid #3b424b;background:#282d34;flex:1}.action button:hover,.ghost:hover{background:#373f48}.action .danger{color:#ffb1bb;background:#3d2931;border-color:#59323e}.action .accept{color:var(--mint);background:#203f39;border-color:#305750}
+.hint{font-size:12px;color:var(--muted);line-height:1.7;margin:9px 0 0}.tag{font-size:12px;color:var(--mint);background:#203f39;padding:4px 8px;border-radius:5px}.setting{justify-content:space-between;margin:0 0 14px;font-size:14px}.setting button{padding:3px;background:#41464c;width:34px;border-radius:20px;justify-content:start}.setting button.on{background:var(--mint);justify-content:end}.setting i{height:14px;width:14px;background:white;border-radius:50%}.setting button.on i{background:#12433a}
+#details textarea{width:100%;padding:10px;border:1px solid #414a50;border-radius:7px;background:#12161a;font-size:16px;resize:vertical;margin-top:13px;min-height:67px}
+.cap{display:grid;grid-template-columns:38px 100px 1fr 36px;gap:14px;min-height:57px;border-bottom:1px solid var(--line);align-items:center;padding:6px 13px;cursor:pointer}.cap.active{background:#213d39;border-radius:8px}.cap.active .ts{color:var(--mint)}.cap .ts,.num{color:#929eac;font:12px var(--mono);line-height:1.6}.cap b{font-size:16px;font-weight:450}.cap .num{font-size:11px}.cap svg{color:#7ca69d}
+.bottom{flex-shrink:0;margin:0 14px 12px;padding:0 20px 14px}.bottom .top{padding:0;height:51px;min-height:0}.bottom .top .row{gap:11px}.bottom .top b{font-weight:550}.small{color:var(--muted);font-size:12px}.stat{gap:12px}.stat span{color:#a6afb8;font-size:12px}.stat strong{font:14px var(--mono);margin-left:5px}
+#wave{position:relative;cursor:crosshair;height:93px}canvas{width:100%;height:100%;display:block}#cursor{position:absolute;top:17px;bottom:0;width:1.5px;background:#f0f4f5;pointer-events:none}#cursor:before{position:absolute;content:"";left:-4px;width:9px;background:#f0f4f5;height:9px;clip-path:polygon(0 0,100% 0,100% 50%,50% 100%,0 50%)}.clip{position:absolute;top:20px;height:21px;font:11px var(--mono);display:flex;padding-left:7px;align-items:center;overflow:hidden;white-space:nowrap;color:#b2bcc6;background:#30373e;border-radius:4px;cursor:pointer}.clip.active{color:#8eead5;background:#22453f}
+@media(max-height:810px){.screen{max-height:26vh}.top{min-height:42px}.controls{height:40px}.bottom .top{height:40px}#wave{height:77px}header{height:56px}#details{padding:11px 16px}.action{margin-top:9px}.quote{margin:6px 0}}
+@media(max-width:1190px){.status span,.status i,.wide,.tools kbd{display:none}.tools{padding:0 12px;gap:5px}.legend{gap:12px}.tools .txt{padding:0 5px}.brand{font-size:16px}nav{gap:7px}nav button{padding-inline:10px}.action button{padding:8px}.badge{display:none}.controls .row{gap:0}#text,#captions{padding-inline:16px}}
+.status button{margin-left:5px}#srt{padding:8px 11px;border:1px solid var(--line)}.status .primary{font-size:13px}.file{overflow-wrap:anywhere}.top b{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}.switch{flex-shrink:0}.tag{white-space:nowrap}#detailInfo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:1280px){.status span,.status i{display:none}nav{gap:4px;left:46%}nav button{padding-inline:8px;font-size:14px}}
+@media(max-height:750px){.screen{max-height:24vh}.bottom .top{height:35px}#wave{height:70px}.inspector .top{min-height:35px}}
+.tools #find{flex:2;max-width:285px}.tools .spacer{flex:.45}
+#replaceBar{flex:none;gap:8px;padding:9px 18px;border-bottom:1px solid var(--line);background:#16191d;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+#replaceBar input{min-width:110px;flex:1;background:#101316;border:1px solid #3a4249;border-radius:6px;padding:7px 10px;color:var(--text);font-size:14px}
+#replaceBar button,.mini{border:1px solid #394049;background:#252b31;color:#d0d9de;padding:6px 10px;font-size:12px}
+#replaceBar button:hover,.mini:hover{border-color:var(--mint)}
+#replaceBar #replaceAll,.mini.accept{color:var(--mint);background:#203f39;border-color:#305750}
+#replaceBar .arrow{padding:6px}#replaceBar .arrow svg{width:14px;height:14px}
+#feedback{position:absolute;bottom:12px;align-self:center;background:#253832;color:#b1f7e4;border:1px solid #39645b;padding:8px 15px;border-radius:8px;font-size:13px;box-shadow:0 4px 12px #0005;z-index:8}
+#details textarea:focus,#replaceBar input:focus{border-color:var(--mint)}
+#details .compact{margin:6px 0 0;min-height:52px;height:59px;padding:7px 9px;display:block;line-height:1.35}
+#details .captionBar{font-size:12px;gap:7px;color:var(--muted);min-height:26px}
+.captionBar button{padding:4px 8px}.captionBar button svg{height:13px;width:13px}
+.inspector:has(.compact) #details{padding:10px 14px}.inspector:has(.compact) .action{margin-top:9px}
+.w.modified{text-decoration-line:underline;text-decoration-style:dotted;text-decoration-color:#6daca4;text-underline-offset:4px}
+.w.modified.auto,.w.modified.hand{text-decoration-line:line-through underline}
+.w.blank{display:inline-block;min-width:5px;height:.85em;border-left:1px dotted #6daca4}
+.cap.hit{background:#473822}.cap.hit.active{background:#21534c}.cap b{overflow-wrap:anywhere}
+@media(max-width:1100px){.tools .spacer,.tools .sep,.picker>svg:first-child,.tools .txt svg,#find>svg{display:none}.tools #picker{max-width:105px}#replaceBar{padding:8px 10px;gap:5px}.tools #find{padding-inline:5px;gap:3px}}
+@media(max-height:850px){.inspector:has(.compact) .action button{padding:6px}.inspector:has(.compact) .top{min-height:34px}}
+</style></head>
+<body>
+<header><div class="brand"><svg viewBox="0 0 36 36" fill="none"><rect width="36" height="36" rx="10" fill="#62e2c1"/><path d="M8 16v5m5-10v15m5-19v22m5-16v10m5-7v4" stroke="#122a27" stroke-width="3" stroke-linecap="round"/></svg>口播工作台<span class="badge">V3.1</span></div>
+<nav><button onclick="tab(0)" data-icon="spark">AI 初剪</button><button onclick="tab(1)" data-icon="edit" class="active">文稿精剪</button><button onclick="tab(2)" data-icon="cc">智能字幕</button></nav>
+<div class="row status"><i class="dot"></i><span>本机离线</span><button title="仅导出 SRT 并关闭工作台，不生成时间线" class="txt" id="srt" onclick="finish('srt')">导出 SRT</button><button class="primary" id="export" onclick="finish('write')"></button></div></header>
+<div id="notice" style="background:#473722;color:#ffdb9e;font-size:12px;padding:7px 22px" hidden></div><main><div class="panel left">
+<div class="tools"><div class="picker"><i data-i="clips"></i><select id="picker" title="定位片段"></select><i data-i="down"></i></div><span class="sep"></span>
+<div class="row" id="find"><i data-i="search"></i><input id="query" type="search" placeholder="搜索文稿"><span id="hits"></span><kbd>⌘ F</kbd></div><button class="txt" id="replaceToggle" title="查找替换 · ⌘⇧F" aria-expanded="false">替换</button><div class="spacer"></div>
+<button class="txt on" id="pausebtn" onclick="flag('gaps')" data-icon="pause">停顿</button>
+<button class="txt" id="cleanbtn" onclick="flag('clean')" data-icon="eye">只看保留</button><span class="sep"></span>
+<button title="撤销" id="undo" onclick="historyStep(past,future)" data-icon="undo"></button><button id="redo" title="重做" onclick="historyStep(future,past)" data-icon="redo"></button></div>
+<div id="replaceBar" class="row" hidden>
+<span id="scope">保留字幕</span><input id="replacement" aria-label="替换为" placeholder="替换为（留空移除匹配文字）">
+<button class="arrow" id="prevHit" title="上一处 · ⇧回车" style="transform:rotate(180deg)" data-icon="down"></button><button class="arrow" id="nextHit" title="下一处 · 回车" data-icon="down"></button>
+<button id="replaceOne">替换当前</button><button id="replaceAll">全部替换</button><button id="closeReplace" title="收起替换 · Esc">收起</button></div>
+<div id="feedback" role="status" hidden></div>
+<div class="legend" id="legend"></div><div id="text" tabindex="0"></div><div id="captions" hidden></div>
+</div>
+<div class="right">
+<div class="panel monitor">
+<div class="top"><b id="previewLabel">画面预览</b><div class="switch"><button onclick="mode(false)">原片</button><button onclick="mode(true)" class="active">剪后</button></div></div>
+<div class="screen"><div id="sub" hidden></div></div>
+<div class="controls"><span id="now"></span><div class="row"><button title="上一个剪辑点" onclick="jump(-1)" data-icon="back"></button><button id="toggle" title="播放或暂停 · 空格" onclick="play()"></button><button title="下一个剪辑点" onclick="jump(1)" data-icon="forward"></button></div><div class="row"><button data-icon="cc" title="显示字幕" class="on" id="showcc" onclick="showCC()"></button><button title="静音" id="volume" onclick="mute()"></button></div></div></div>
+<div class="panel inspector"><div class="top"><b id="detailTitle"></b><span id="detailInfo"></span></div><div id="details"></div></div>
+</div></main>
+<div class="panel bottom">
+<div class="top"><div class="row"><i data-i="wave"></i><b>原片时间线</b><span class="sep"></span><span class="small" id="track"></span></div><div class="stat" id="totals"></div></div>
+<div id="wave"><canvas></canvas><div id="clips"></div><div id="cursor"></div></div>
+</div>
+<div id="pop" class="row" hidden></div>
+<script>
+function host(type,args={}){window.webkit.messageHandlers.host.postMessage({type,...args})}
+let recentAction='启动';
+for(const type of ['click','mousedown','mouseup','dblclick','keydown','input','change']){
+ document.addEventListener(type,e=>{
+   const target=e.target.closest?.('button,[id]'),area=target?.closest('[id]');
+   recentAction=type+' '+(area?.id||'panel')+' '+(target?.tagName||'')
+ },true)
+}
+window.onerror=(msg,src,line,column,error)=>{
+ host('err',{msg:String(msg).slice(0,150),line,column,action:recentAction,stack:String(error?.stack||'').slice(0,400)});
+ notice('界面错误 · '+msg+'  ('+recentAction+(line?' · '+line:'')+')')
+}
+function notice(msg){requestAnimationFrame(layout);const n=document.getElementById('notice');n.textContent=msg;n.hidden=!msg}
+const D=DATASET,F=D.fps,subsOnly=D.mode==='subs';
+const paths={
+spark:'M10 3Q10 12 2 13Q10 14 10 22Q11 14 18 13Q11 12 10 3ZM19 2v6m-3-3h6',edit:'M11 4H5q-2 0-2 2v13q0 2 2 2h13q2 0 2-2v-7 M9 16l1-4L19 3l3 3-9 9Z',cc:'M4 4h16q2 0 2 2v12q0 2-2 2H4q-2 0-2-2V6q0-2 2-2 M10 10c-5-5-5 9 0 4m8-4c-5-5-5 9 0 4',clips:'M4 4h16v16H4zM4 9h16M4 15h16M8 4v5M16 4v5M8 15v5M16 15v5',down:'M5 9l7 7 7-7',search:'M17 10.5a6.9 6.9 0 1 0 0 .1M16 16l5 5',pause:'M8 5v14M16 5v14',eye:'M2 12Q12-3 22 12Q12 27 2 12ZM15 12a3 3 0 1 0 0 .1',undo:'M3 10l6-6m-6 6 6 6M3 10h11q7 0 7 9',redo:'M21 10l-6-6m6 6-6 6m6-6H10q-7 0-7 9',back:'M6 6v12m13 0V6l-9 6z',forward:'M18 6v12M5 18V6l9 6z',play:'M7 4l13 8-13 8Z',sound:'M3 9v6h4l5 4V5L7 9ZM16 9q3 3 0 6m3-9q5 6 0 12',mute:'M3 9v6h4l5 4V5L7 9ZM16 9l6 6m0-6-6 6',wave:'M2 10v4m4-7v11m4-15v18m4-13v8m4-11v14m4-9v4',save:'M12 3v11m-5-5 5 5 5-5M4 15v5h16v-5',trash:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',clock:'M21 12a9 9 0 1 0 0 .1M12 6v6l4 2',restore:'M4 10a8 8 0 1 1 2 8M4 4v6h6',scissors:'M9 6a3 3 0 1 0 0 .1M9 18a3 3 0 1 0 0 .1M8 8l12 12M8 16 20 4',note:'M3 5h18M3 12h18M3 19h13'};
+const $=id=>document.getElementById(id),$$=s=>[...document.querySelectorAll(s)];
+function icon(k){return '<svg viewBox="0 0 24 24" fill="'+(k=='play'?'currentColor':'none')+'" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round"><path d="'+paths[k]+'"/></svg>'}
+for(const e of $$('[data-icon]'))e.insertAdjacentHTML('afterbegin',icon(e.dataset.icon));
+for(const e of $$('[data-i]'))e.outerHTML=icon(e.dataset.i);
+const w=D.words.map(([src,a,b,txt,r,del,keep,approx],i)=>({src,a:a+D.offsets[src],b:b+D.offsets[src],txt,r,del:!!del,keep,approx,i}));
+const end=D.offsets.at(-1),doc=$('text'),num=x=>String(x).padStart(2,'0'),clock=f=>num(Math.floor(f/(60*F)))+':'+num(Math.floor(f/F)%60),tc=f=>clock(f)+':'+num(Math.floor(f%F)),fmt=f=>clock(f)+'.'+Math.floor(f%F*10/F);
+const range=(a,b)=>Array.from({length:b-a+1},(_,i)=>i+a),esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+let keep=w.map(x=>x.keep),page=1,after=true,cc=true,current=0,bound=end,sel=[],past=[],future=[],cuts=[],cues=[],labels=D.labels||{},hit=[],match=-1,drag=null,els=[],focusId=0,playing=false,muted=false;
+const initial=w.find(x=>x.keep&&x.txt)||w[0];
+sel=w.filter(x=>x.r===initial.r&&x.keep).slice(0,14).map(x=>x.i);if(!sel.length)sel=[0];
+current=w[sel[0]].a;
+let flags={gaps:true,clean:false};
+const name=i=>D.names[i],sum=ids=>ids.reduce((s,i)=>s+w[i].b-w[i].a,0),total=()=>D.prior&&keep.every((v,i)=>v===w[i].keep)?D.prior.at(-1)[0]+D.prior.at(-1)[1]:sum(w.filter(x=>keep[x.i]).map(x=>x.i)),content=ids=>ids.map(i=>w[i].txt).join('');
+function build(){
+ let file=-1,p,n=0;
+ for(const x of w){
+  if(file!=x.src){file=x.src;p=null;n=0;
+   doc.insertAdjacentHTML('beforeend','<div class="file" id="f'+file+'"><i>'+num(file+1)+'</i>'+esc(name(file))+'<small>'+fmt(D.offsets[file+1]-D.offsets[file])+'</small></div>');
+  }
+  if(!p||(n>=34&&(/[。？！]$/.test(w[x.i-1].txt)||x.r!==w[x.i-1].r))||n>92){p=document.createElement('p');p.dataset.t=clock(x.a);doc.append(p);n=0}
+  const e=document.createElement('span');e.dataset.i=x.i;e.textContent=x.txt||'['+((x.b-x.a)/F).toFixed(1)+'s]';
+  e.title=(x.approx?'字界估算 · 请回听  ':'')+name(x.src)+'  '+tc(x.a-D.offsets[x.src])+'  '+(D.reasons[x.r]||'');p.append(e);els.push(e);n+=e.textContent.length;
+ }
+ $('picker').innerHTML='<option value="-1">全部片段 ('+D.names.length+')</option>'+D.names.map((s,i)=>'<option value="'+i+'">'+num(i+1)+'  '+esc(name(i))+'</option>').join('');
+ $('picker').onchange=e=>{let f=+e.target.value;if(f<0){doc.scrollTop=0;$('captions').scrollTop=0;return}
+ let x=w.find(z=>z.src==f&&keep[z.i])||w.find(z=>z.src==f);if(!x)return;select([x.i]);if(page===2)showCue();else $('f'+f).scrollIntoView({block:'start'})};
+}
+// Keep ASR text and its frame boundaries immutable. Store edits against word IDs
+// so splitting or rejoining a cue does not discard its corrections.
+let byWord=[],editing=null,preferred=null,feedbackTimer;
+const tidy=s=>s.trim().replace(/\s+/g,' ');
+function feedback(text){
+ clearTimeout(feedbackTimer);$('feedback').textContent=text;$('feedback').hidden=!text;
+ feedbackTimer=setTimeout(()=>$('feedback').hidden=true,2700)
+}
+function rawParts(line){
+ return line.ids.map((id,k)=>k===line.ids.length-1?w[id].txt.replace(/[，。；、]$/,''):w[id].txt)
+}
+function shown(id){
+ let line=byWord[id];if(!line)return w[id].txt;
+ const n=line.ids.indexOf(id);
+ return line.parts[n]+(n===line.ids.length-1?line.suffix:'')
+}
+const graphemes=typeof Intl.Segmenter==='function'?new Intl.Segmenter('zh-CN',{granularity:'grapheme'}):null;
+const chars=s=>graphemes?[...graphemes.segment(s)].map(t=>t.segment):Array.from(s);
+// Align changed characters to the original timed words. Insertions share a
+// neighbouring word's time. Unchanged prefixes and suffixes keep their anchors.
+function alignText(parts,text){
+ const original=[],owner=[],dest=chars(text),out=parts.map(()=>'');
+ parts.forEach((s,k)=>{for(let ch of chars(s)){original.push(ch);owner.push(k)}});
+ let m=original.length,n=dest.length;
+ if(!m){out[0]=text;return out}
+ if(m*n>500000){
+   dest.forEach((ch,i)=>out[owner[Math.floor(i*m/n)]]+=ch);return out
+ }
+ const d=Array.from({length:m+1},()=>new Uint32Array(n+1));
+ for(let i=0;i<=m;i++)d[i][0]=i;
+ for(let j=1;j<=n;j++)d[0][j]=j;
+ for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)
+   d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+Number(original[i-1]!==dest[j-1]));
+ while(n>0){
+   if(m&&d[m][n]===d[m-1][n-1]+Number(original[m-1]!==dest[n-1])){
+     let k=owner[--m];out[k]=dest[--n]+out[k]
+   }else if(m&&d[m][n]===d[m-1][n]+1)m--;
+   else{const k=owner[Math.max(0,m-1)];out[k]=dest[--n]+out[k]}
+ }
+ return out
+}
+function amend(dict,line,text,localized=null){
+ const base=rawParts(line),parts=localized||alignText(base,text);
+ line.ids.forEach((id,i)=>{
+   const key='@'+id;
+   if(base[i]===parts[i])delete dict[key];
+   else dict[key]=parts[i];
+ });
+ delete dict[line.key]
+}
+function indexLines(){
+ byWord=[];
+ const lines=cues.slice();
+ let group=null;
+ for(const x of w){
+   if(keep[x.i]){group=null;continue}
+   if(!x.txt)continue;
+   if(!group||x.r!==group.r||x.src!==group.src){
+     group={ids:[],src:x.src,r:x.r,deleted:true};lines.push(group)
+   }
+   group.ids.push(x.i)
+ }
+ for(const line of lines){
+   line.key=line.ids.join('-');
+   if(typeof labels[line.key]==='string'){
+     const old=labels[line.key];labels={...labels};amend(labels,line,old)
+   }
+   const parts=rawParts(line);
+   line.parts=parts.map((s,i)=>labels['@'+line.ids[i]]??s);
+   line.text=line.parts.join('');
+   line.suffix=/[，。；、？！!?.,]$/.test(line.text)?'':w[line.ids.at(-1)].txt.slice(parts.at(-1).length);
+   for(const id of line.ids)byWord[id]=line
+ }
+}
+function previewText(line){return line===editing?tidy($('captionInput').value)||line.text:line.text}
+function bindEditor(line){
+ const field=$('captionInput');editing=line;field.value=line.text;
+ field.oninput=()=>{
+   const v=tidy(field.value);
+   $('undo').disabled=!past.length&&v===line.text;
+   tick(current)
+ };
+ field.onkeydown=e=>{
+   if(e.isComposing||e.keyCode===229)return;
+   if(e.key==='Escape'){e.preventDefault();field.value=line.text;field.oninput();field.blur()}
+   if(e.key==='Enter'){e.preventDefault();correct()}
+ }
+}
+function focusEditor(){
+ $('pop').hidden=true;const e=$('captionInput');if(!e)return;
+ e.focus();e.select()
+}
+function pending(){
+ const field=$('captionInput'),line=editing;
+ if(!field||!line)return false;
+ const text=tidy(field.value);
+ if(!text){field.value=line.text;feedback('已保留原句，字幕文字不能为空');return false}
+ if(text===line.text)return false;
+ remember();labels={...labels};amend(labels,line,text);
+ preferred=line.ids[0];render();
+ return true
+}
+function correct(){
+ if(!editing)return;
+ if(!tidy($('captionInput').value)){feedback('字幕文字不能为空');focusEditor();return}
+ const deleted=editing.deleted;
+ if(pending())feedback(deleted?'已修改原话，恢复后写入字幕':'已更新字幕 · 剪辑点不变');
+ if(page===2)showCue()
+}
+
+function calc(){
+ cuts=[];cues=[];let out=0,batch=[];
+ const tokenizer=typeof Intl.Segmenter==='function'?new Intl.Segmenter('zh-CN',{granularity:'word'}):null;
+ const emit=ids=>{
+   const a=w[ids[0]],b=w[ids.at(-1)],key=ids.join('-'),text=content(ids).replace(/[，。；、]$/,'');
+   if(text)cues.push({key,ids,src:a.src,first:a.a,last:b.b,t:a.record,u:b.record+b.b-b.a})
+ };
+ // Minimize awkward breaks jointly within a continuous run. Punctuation and
+ // real pauses are preferred to breaking a lexical unit or stranding a suffix.
+ function flush(){
+  if(!batch.length)return;
+  const n=batch.length,words=batch.map(i=>w[i]),all=content(batch),offsets=[0],cost=[0],prev=[0];
+  for(let x of words)offsets.push(offsets.at(-1)+x.txt.length);
+  const boundaries=new Set(tokenizer?[...tokenizer.segment(all)].map(s=>s.index):offsets);
+  for(let j=1;j<=n;j++){
+    let best=Infinity,cut=0,last=words[j-1],pause=j<n?(words[j].a-last.b)/F:0;
+    let penalty=0;
+    if(j<n){
+      penalty=/[，。！？：；]$/.test(last.txt)?-3:pause>=.19?0:4;
+      if(!boundaries.has(offsets[j]))penalty+=20;
+      if(/[的和与或把从按向让在被比]$/.test(last.txt))penalty+=4;
+      if(/^[的了呢啊吗嘛吧过着]/.test(words[j].txt))penalty+=9;
+    }
+    for(let i=j-1;i>=0;i--){
+      let len=offsets[j]-offsets[i],dur=(last.b-words[i].a)/F;
+      if(i<j-1&&len>21)break;
+      let score=cost[i]+penalty+3+(len-12)**2*.048+Math.max(0,len-16)**2*.52+
+        Math.max(0,5-len)**2*2+Math.max(0,.9-dur)**2*24+Math.max(0,dur-3.6)**2*2;
+      if(score<best){best=score;cut=i}
+    }
+    cost.push(best);prev.push(cut)
+  }
+  const parts=[];for(let j=n;j>0;j=prev[j])parts.unshift(batch.slice(prev[j],j));
+  parts.forEach(emit);batch=[]
+ }
+ for(const x of w){
+  if(subsOnly&&(!x.i||w[x.i-1].src!==x.src))out=D.positions[x.src][0];
+  x.record=out;
+  if(!keep[x.i]){flush();continue}
+  const r=cuts.at(-1);
+  if(r&&r.b===x.a&&r.src===x.src)r.b=x.b;else {
+   flush();cuts.push({src:x.src,a:x.a,b:x.b,t:out})
+  }
+  out+=x.b-x.a;
+  if(x.txt){
+   batch.push(x.i);
+   if(/[。！？]$/.test(x.txt)||batch.length>=120)flush()
+  }else if(x.b-x.a>=F*.6)flush()
+ }flush();
+ indexLines();
+ if(D.prior&&cuts.length===D.prior.length&&keep.every((v,i)=>v===w[i].keep)){
+   let j=0;
+   for(const x of w){
+     if(!keep[x.i])continue;
+     while(j<cuts.length-1&&cuts[j].b<=x.a)j++;
+     const [t,n,sourceStart]=D.prior[j],s=D.sources[x.src];
+     x.record=t+Math.max(0,Math.min(n-1,Math.round(x.a-D.offsets[x.src]+(s.first-sourceStart)*F/s.fps)));
+     x.recordEnd=t+Math.min(n,Math.round(x.b-D.offsets[x.src]+(s.first-sourceStart)*F/s.fps));
+   }
+   for(const c of cues){c.t=w[c.ids[0]].record;c.u=w[c.ids.at(-1)].recordEnd}
+ }
+}
+function render(){
+ calc();$('pop').hidden=true;
+ let stats=counts();
+ $('totals').innerHTML='<span>原片 <strong>'+fmt(end)+'</strong></span><span>剪后 <strong class="mint">'+fmt(total())+'</strong></span><span class="sep"></span><span>缩短 <strong>'+Math.round((1-total()/end)*100)+'%</strong></span>';
+ $('undo').disabled=!past.length;$('redo').disabled=!future.length;$('export').disabled=D.mode==='edit'?!cuts.length:!cues.length;$('srt').disabled=!cues.length;
+ $('legend').innerHTML=page==2?'<span>字幕 '+cues.length+' 条</span><span>时间码 · '+Number(F.toFixed(3))+' fps</span><span class="spacer"></span><span>选中字幕可在右侧校对</span>':'<span class="row"><i class="dot orange"></i>AI 删除</span><span class="row"><i class="dot pink"></i>手动删除</span><span class="row"><i class="dot mint"></i>已恢复</span><span class="spacer"></span><span class="wide">单击改字幕 · 拖选剪辑 · 双击选整句</span>';
+ for(const x of w){
+   const e=els[x.i];e.className='w '+(!x.txt?'gap ':'')+(!keep[x.i]?(x.del?'auto':'hand'):x.del?'restore':'');
+   if(x.txt){
+     const value=shown(x.i);
+     if(e.textContent!==value)e.textContent=value;
+     e.classList.toggle('modified',value!==x.txt);
+     e.classList.toggle('blank',!value);
+   }
+   e.hidden=(!flags.gaps&&!x.txt)||(flags.clean&&!keep[x.i])
+ }
+ for(const p of $$('#text p')){const el=p.querySelector('.w:not([hidden])');p.hidden=!el;if(el)p.dataset.t=clock(w[+el.dataset.i].a)}
+ $('pausebtn').classList.toggle('on',flags.gaps);$('cleanbtn').classList.toggle('on',flags.clean);
+ if(page==2)renderCues();
+ colorSelection();detail();wave();tick(current);search(false)
+}
+function counts(){return {auto:w.filter((x,i)=>x.del&&(i===0||!w[i-1].del)).length,del:sum(w.filter(x=>!keep[x.i]&&!x.del).map(x=>x.i)),back:sum(w.filter(x=>keep[x.i]&&x.del).map(x=>x.i))}}
+function colorSelection(){
+ $$('.chosen,p.focus,.file.sel').forEach(e=>e.classList.remove('chosen','focus','sel'));
+ for(const i of sel){els[i].classList.add('chosen');els[i].parentElement.classList.add('focus');$('f'+w[i].src).classList.add('sel')}
+}
+function renderCues(){
+ const box=$('captions');box.innerHTML=cues.map((c,i)=>'<div class="cap" id="cap'+i+'" onclick="cue('+i+')"><span class="num">'+String(i+1).padStart(3,'0')+'</span><span class="ts">'+tc(c.t)+'<br>'+tc(c.u)+'</span><b>'+esc(c.text)+'</b><button title="试听" onclick="event.stopPropagation();cue('+i+');audition(false,0)">'+icon('play')+'</button></div>').join('')||'<div class="hint">没有保留的字幕，请回到文稿恢复内容。</div>'
+}
+function activeCue(){
+ let i=cues.findIndex(c=>c.ids.some(id=>sel.includes(id)));if(i<0)i=cues.findIndex(c=>c.last>current);return i<0?Math.max(0,cues.length-1):i
+}
+function cue(i){select(cues[i].ids)}
+function showCue(){let e=$('cap'+activeCue());if(e)e.scrollIntoView({block:'center'})}
+function detail(){
+ editing=null;
+ const d=$('details'),title=$('detailTitle'),info=$('detailInfo'),a=w[sel[0]],b=w[sel.at(-1)];
+ if(!a)return;
+ const yes=sel.some(i=>keep[i]),no=sel.some(i=>!keep[i]);
+ if(page==2){
+   $$('.cap.active').forEach(e=>e.classList.remove('active'));let i=activeCue(),c=cues[i];title.textContent='字幕校对';info.textContent=c?'第 '+(i+1)+' 条 / 共 '+cues.length+' 条':'';
+   if(!c){d.textContent='暂无字幕';return}
+   $('cap'+i).classList.add('active');
+   d.innerHTML='<div class="row data">'+icon('clock')+tc(c.t)+'  →  '+tc(c.u)+'</div><textarea aria-label="字幕文字" id="captionInput"></textarea><div class="hint">只修改字幕文字，保留原声和剪辑点。</div><div class="action row"><button onclick="cue('+i+');audition(false,0)">'+icon('play')+'试听本句</button><button class="accept" onclick="correct()">应用修改</button></div>';
+   bindEditor(c);return
+ }
+ if(page===0){
+   title.textContent='初剪建议';info.textContent=counts().auto+' 处建议删除';
+   const opt=[['重录与改口',r=>!r.includes('留白')&&r!=='压缩停顿'],['停顿与留白',r=>r.includes('留白')||r==='压缩停顿']];
+   d.innerHTML=opt.map(([label,fn],j)=>{let ids=w.filter(x=>x.del&&fn(D.reasons[x.r])).map(x=>x.i),on=ids.length>0&&ids.every(i=>!keep[i]);return '<div class="setting row"><span>'+label+'　<small class="small">'+(sum(ids)/F).toFixed(1)+' 秒</small></span><button role="switch" aria-label="'+label+'" aria-checked="'+on+'" class="'+(on?'on':'')+'" '+(!ids.length?'disabled':'')+' onclick="batch(['+ids+'],'+on+')"><i></i></button></div>'}).join('')+'<div class="hint">按时间线顺序比较口播，优先保留完整重录。点击下方按钮，逐处核对删掉的原话。</div><div class="row action"><button onclick="nextDrop()">下一处删除</button><button class="accept" onclick="tab(1)">进入文稿精剪 →</button></div>';return
+ }
+ title.textContent='选区编辑';info.textContent=(sum(sel)/F).toFixed(2)+' 秒  ·  '+(a.src===b.src?name(a.src):'跨 '+new Set(sel.map(i=>w[i].src)).size+' 个片段');
+ const lines=[...new Set(sel.map(i=>byWord[i]).filter(Boolean))];
+ const c=lines[0];
+ let reason=(a.approx||b.approx)?'字界为估算值，请试听接缝。':D.reasons[a.r]||'';
+ d.innerHTML=(c?'<div class="row captionBar"><span id="lineTitle"></span><span class="spacer"></span>'+
+ (lines.length>1?'<button class="mini" id="linePrev">上一句</button><button class="mini" id="lineNext">下一句</button>':'')+
+ '<button class="mini accept" id="applyText" onclick="correct()">应用修改 ↵</button></div><textarea class="compact" aria-label="修改本句字幕" id="captionInput" title="回车应用，Esc 取消。只改文字，保留原声与剪辑点。"></textarea>':
+ '<div class="row data">'+icon('clock')+tc(a.a)+'　→　'+tc(b.b)+'</div><div class="quote">停顿</div><div class="hint">'+esc(reason)+'</div>')+
+ '<div class="action row"><button class="danger" onclick="change(false)" '+(!yes?'disabled':'')+'>'+icon('trash')+'删除选区</button><button class="'+(no?'accept':'')+'" onclick="change(true)" '+(!no?'disabled':'')+'>'+icon('restore')+'恢复选区</button></div>'+
+ '<div class="action row"><button onclick="audition(false,0)">'+icon('sound')+'听原话</button><button class="accept" onclick="audition(true,F*1.8)">'+icon('wave')+'听剪后</button></div>';
+ if(c){
+   let pos=Math.max(0,lines.findIndex(l=>l.ids.includes(preferred)));
+   preferred=null;
+   const show=()=>{
+     let line=lines[pos];
+     $('lineTitle').textContent=(line.deleted?'已删原话 · 恢复后生效':'字幕 '+(cues.indexOf(line)+1))+(lines.length>1?'  ('+(pos+1)+'/'+lines.length+')':'');
+     $('lineTitle').title=reason;
+     bindEditor(line);
+     if(lines.length>1){
+       $('linePrev').disabled=!pos;$('lineNext').disabled=pos===lines.length-1
+     }
+   };
+   if(lines.length>1)for(let step of [-1,1])$(step<0?'linePrev':'lineNext').onclick=()=>{
+      const id=lines[pos+step].ids[0];pending();preferred=id;detail();stop();go(w[id].a);focusEditor()
+   };
+   show()
+ }
+}
+function select(ids,seek=true){
+ pending();
+ if(!ids.length)return;sel=ids;$('pop').hidden=true;
+ if(replacing()&&hit.length){
+   if(!hit[match]?.ids.some(id=>ids.includes(id)))match=hit.findIndex(h=>h.ids.some(id=>ids.includes(id)));
+   $('hits').textContent=match<0?hit.length+' 处':(match+1)+'/'+hit.length
+ }
+ if(seek){stop();go(w[ids[0]].a);if(ids.every(i=>!keep[i]))mode(false)}
+ colorSelection();detail();wave();document.querySelector('.inspector').scrollTop=0
+}
+function nextDrop(){const options=w.filter(x=>x.del&&(!x.i||!w[x.i-1].del));let x=options.find(z=>z.i>sel.at(-1))||options[0];if(!x)return;
+ if(flags.clean){pending();flags.clean=false;render()}let j=x.i;while(w[j+1]?.del)j++;select(range(x.i,j));els[x.i].scrollIntoView({block:'center'})}
+function change(on){batch(sel,on)}
+function remember(){past.push({keep,labels});future=[];stop()}
+function batch(ids,on){if(subsOnly||!ids.length)return;pending();remember();keep=keep.slice();ids.forEach(i=>keep[i]=on);render()}
+function historyStep(a,b){pending();if(!a.length)return;stop();b.push({keep,labels});({keep,labels}=a.pop());render();feedback(a===past?'已撤销':'已重做')}
+function flag(k){pending();flags[k]=!flags[k];render();if(sel.some(i=>els[i].hidden)){let x=w.find(x=>!els[x.i].hidden);if(x)select([x.i],false)}}
+function tab(i){
+ pending();if(subsOnly&&i!==2)return;
+ stop();page=i;$$('nav button').forEach((e,j)=>e.classList.toggle('active',i===j));$('export').innerHTML=(D.mode==='edit'?'生成初剪时间线':subsOnly?'写入字幕轨':'生成时间线与字幕');
+ doc.hidden=i===2;$('captions').hidden=i!==2;$('pausebtn').hidden=$('cleanbtn').hidden=i===2;
+ $('query').value='';$('hits').textContent='';hit=[];setReplace(false,false);
+ if(i===2){after=true;cc=true;mode(true);$('showcc').classList.add('on')}
+ render();if(i===2)showCue()
+}
+function pop(){
+ if(!sel.length)return;const h=$('pop'),rc=els[sel.at(-1)].getBoundingClientRect();h.hidden=false;
+ h.innerHTML='<button class="pink" onclick="change(false)">'+icon('trash')+'删除</button><button class="mint" onclick="change(true)">'+icon('restore')+'恢复</button><button onclick="audition(false,0)">'+icon('play')+'原话</button><button onclick="audition(true,F*1.8)">'+icon('wave')+'剪后</button>';
+ if(page===1&&editing)h.insertAdjacentHTML('afterbegin','<button onclick="focusEditor()">'+icon('edit')+'改字幕</button>');
+ h.style.left=Math.min(doc.getBoundingClientRect().right-h.offsetWidth-8,Math.max(23,rc.left-h.offsetWidth/2))+'px';
+ h.style.top=(rc.top<205?rc.bottom+6:rc.top-h.offsetHeight-6)+'px'
+}
+doc.onmousedown=e=>{const t=e.target.closest?.('.w');if(!t||e.button!==0)return;e.preventDefault();doc.focus({preventScroll:true});drag=+t.dataset.i;select([drag],false)};
+doc.onmouseover=e=>{if(drag===null)return;let t=e.target.closest?.('.w');if(!t)return;const n=+t.dataset.i;sel=range(Math.min(drag,n),Math.max(drag,n)).filter(i=>!els[i].hidden);colorSelection()};
+document.onmouseup=()=>{if(drag===null)return;drag=null;select(sel);if(sel.length>1)pop()};
+doc.ondblclick=e=>{const t=e.target.closest?.('.w');if(!t)return;const i=+t.dataset.i,line=byWord[i];
+ const ids=line?range(line.ids[0],line.ids.at(-1)):w.filter(x=>x.r===w[i].r).map(x=>x.i);
+ select(ids.filter(id=>!els[id].hidden));if(sel.length)pop()
+};
+doc.onscroll=()=>{$('pop').hidden=true};
+window.addEventListener('blur',()=>{drag=null});
+const replacing=()=>!$('replaceBar').hidden;
+function setReplace(open,focus=true){
+ pending();$('pop').hidden=true;
+ $('replaceBar').hidden=!open;$('replaceToggle').classList.toggle('on',open);
+ $('replaceToggle').setAttribute('aria-expanded',String(open));
+ $('query').placeholder=open||page===2?'查找字幕':'搜索文稿';
+ if(focus){
+    search(true);
+    const e=open&&$('query').value?$('replacement'):$('query');e.focus();e.select()
+ }
+}
+$('replaceToggle').onclick=()=>setReplace(!replacing());
+$('closeReplace').onclick=()=>setReplace(false);
+$('prevHit').onclick=()=>nextHit(-1);
+$('nextHit').onclick=()=>nextHit();
+$('replaceOne').onclick=()=>replaceMatches(false);
+$('replaceAll').onclick=()=>replaceMatches(true);
+function search(jump=true){
+ $$('.hit').forEach(e=>e.classList.remove('hit'));match=-1;hit=[];
+ const q=$('query').value;$('hits').textContent='';
+ if(q){
+   const pattern=new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'giu');
+   function scan(ids,parts,line){
+     const addresses=[];
+     parts.forEach((text,k)=>{for(let j=0;j<text.length;j++)addresses.push(ids[k])});
+     for(const m of parts.join('').matchAll(pattern)){
+       const start=m.index,end=start+m[0].length;
+       const found=[...new Set(addresses.slice(start,end))];
+       hit.push({ids:found,line,start,end});
+       if(page!==2)found.forEach(id=>els[id].classList.add('hit'))
+     }
+   }
+   if(page===2||replacing()){
+     cues.forEach((line,i)=>{
+       let n=hit.length;scan(line.ids,line.parts,line);
+       if(page===2&&n!==hit.length)$('cap'+i).classList.add('hit')
+     })
+   }else{
+     let ids=[],file=-1;
+     for(const x of w){
+       if(els[x.i].hidden||!x.txt)continue;
+       if(x.src!==file){scan(ids,ids.map(shown));ids=[];file=x.src}
+       ids.push(x.i)
+     }
+     scan(ids,ids.map(shown))
+   }
+   $('hits').textContent=hit.length+' 处'
+ }
+ for(let id of ['replaceAll','replaceOne','prevHit','nextHit'])$(id).disabled=!hit.length;
+ $('replaceAll').textContent='全部替换'+(hit.length?' ('+hit.length+')':'');
+ if(jump&&hit.length)nextHit();
+ else if(hit.length&&replacing()){
+   match=hit.findIndex(h=>h.ids.some(id=>sel.includes(id)));
+   if(match>=0)$('hits').textContent=(match+1)+'/'+hit.length
+ }
+}
+function nextHit(step=1){
+ pending();if(!hit.length)return;
+ match=match<0?(step<0?hit.length-1:0):(match+step+hit.length)%hit.length;
+ const item=hit[match];select(item.ids);
+ $('hits').textContent=(match+1)+'/'+hit.length;
+ if(page===2)showCue();else els[sel[0]].scrollIntoView({block:'center'});
+ if(item.line&&editing===item.line)$('captionInput').setSelectionRange(item.start,item.end)
+}
+// Project each replacement only onto its own timed words, not adjacent
+// unchanged words. Work backwards so original UTF-16 match offsets stay valid.
+function replaceParts(parts,h,value){
+ let offset=0,first=-1,last=0,before='',after='',span=[];
+ for(let i=0;i<parts.length;i++){
+   const piece=parts[i],start=Math.max(0,h.start-offset),stop=Math.min(piece.length,h.end-offset);
+   offset+=piece.length;
+   if(start>=stop)continue;
+   if(first<0){first=i;before=piece.slice(0,start)}
+   last=i;after=piece.slice(stop);span.push([i,piece.slice(start,stop)])
+ }
+ if(first<0)return;
+ const aligned=alignText(span.map(x=>x[1]),value);
+ span.forEach(([i],k)=>parts[i]=aligned[k]);
+ parts[first]=before+parts[first];parts[last]+=after
+}
+function replaceMatches(all){
+ pending();if(!replacing()||!hit.length)return;
+ if(!all&&match<0){nextHit();feedback('已定位第一处，再点一次替换当前');return}
+ const start=Math.max(match,0),value=$('replacement').value,changes=new Map();
+ for(const h of all?hit:[hit[start]]){
+   if(!h.line)continue;
+   if(!changes.has(h.line))changes.set(h.line,[]);
+   changes.get(h.line).push(h)
+ }
+ const next={...labels};let count=0,skipped=0,anchor=hit[start];
+ for(let [line,items] of changes){
+   const parts=line.parts.slice();
+   for(const h of items.reverse())replaceParts(parts,h,value);
+   const raw=parts.join(''),text=tidy(raw);
+   if(!text){skipped+=items.length;continue}
+   if(text!==line.text){amend(next,line,text,text===raw?parts:null);count+=items.filter(h=>line.text.slice(h.start,h.end)!==value).length}
+ }
+ if(count){
+   remember();labels=next;render();
+   if(!all&&hit.length){
+     const first=hit.findIndex(h=>h.line.first>anchor.line.first||
+       (h.line.key===anchor.line.key&&h.start>=anchor.start+value.length));
+     match=first<0?-1:first-1;nextHit()
+   }
+ }
+ feedback((count?'已替换 '+count+' 处 · 可撤销':'文字未变化')+(skipped?' · 跳过 '+skipped+' 处，避免清空整句':''))
+}
+$('query').onfocus=()=>pending();
+$('replacement').onfocus=()=>pending();
+$('query').oninput=e=>{if(!e.isComposing)search()};
+$('query').oncompositionend=()=>search();
+for(let field of [$('query'),$('replacement')])field.onkeydown=e=>{
+ if(e.isComposing||e.keyCode===229)return;
+ if(e.key==='Enter'){e.preventDefault();nextHit(e.shiftKey?-1:1)}
+ if(e.key==='Escape'){e.preventDefault();if(replacing())setReplace(false);else{field.value='';search();field.blur()}}
+};
+document.onkeydown=e=>{
+ if(e.isComposing||e.keyCode===229)return;
+ const key=(e.key||'').toLowerCase(),cmd=e.metaKey||e.ctrlKey;
+ if(cmd&&key==='f'){e.preventDefault();if(e.shiftKey)setReplace(true);else{$('query').focus();$('query').select()}return}
+ if(/INPUT|TEXTAREA/.test(e.target.tagName))return;
+ if(e.key==='Escape'){$('pop').hidden=true;stop();if(replacing())setReplace(false)}
+ if(cmd&&key==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}
+ if(cmd||e.altKey)return;
+ if(page!==2&&['Backspace','Delete'].includes(e.key)){e.preventDefault();change(false)}
+ if(page!==2&&key==='r')change(true);
+ if(e.key===' '){e.preventDefault();play()}
+};
+
+function wave(){
+ const c=document.querySelector('canvas'),g=c.getContext('2d'),width=c.clientWidth,h=c.clientHeight;
+ c.width=width*2;c.height=h*2;g.scale(2,2);g.fillStyle='#86909b';g.font='11px Menlo';const scale=width/end,m=(h+44)/2;
+ let step=[1,2,5,10,15,30,60,120,300,600,1200,3600].find(n=>n*scale*F>76)||3600;
+ for(let k=0;k*step*F/5<end;k++){let i=k*step*F/5,x=i*scale;if(k%5===0)g.fillText(clock(i),x,11);else{g.fillStyle='#474c52';g.fillRect(x,7,1,4);g.fillStyle='#86909b'}}
+ let a=w[sel[0]],b=w[sel.at(-1)];
+ g.fillStyle='#25504c';g.fillRect(a.a*scale,43,(b.b-a.a)*scale,h-43);
+ let k=0;
+ for(let x=0;x<width;x+=3){
+  let f=x/scale;while(k+1<w.length&&w[k].b<=f)k++;
+  let j=Math.floor(x/width*D.wave.length),amp=Math.max(0,...D.wave.slice(j,j+Math.max(1,Math.ceil(3*D.wave.length/width))))/100;
+  let bar=Math.max(1,(h-48)*.49*amp);
+  g.fillStyle=keep[k]?(w[k].del?'#afffea':'#5fc5b2'):w[k].del?'#ac7859':'#e382a2';g.fillRect(x,m-bar,1.9,bar*2)
+ }
+ $('clips').innerHTML=D.names.map((s,i)=>'<div class="clip '+(a.src===i?'active':'')+'" style="left:'+D.offsets[i]*scale+'px;width:'+((D.offsets[i+1]-D.offsets[i])*scale-3)+'px">'+num(i+1)+'　'+esc(name(i))+'</div>').join('')
+}
+$('wave').onclick=e=>{let rect=$('wave').getBoundingClientRect(),f=(e.clientX-rect.left)*end/rect.width;const x=w.find(x=>x.b>f);if(!x)return;select([x.i]);go(f);if(page===2)showCue();else (els[x.i].hidden?$('f'+x.src):els[x.i]).scrollIntoView({block:'center'})}
+function tick(f){
+ current=Math.min(end-.0001,Math.max(0,f));$('cursor').style.left=(current/end*100)+'%';
+ const x=w.find(x=>x.b>current)||w.at(-1);
+ $('now').textContent=tc(after?x.record+(keep[x.i]?current-x.a:0):current);
+ $('previewLabel').textContent=name(x.src);
+ let c=cues.find(c=>current>=c.first&&current<c.last);
+ $('sub').textContent=cc?(c?previewText(c):(!after&&byWord[x.i]?previewText(byWord[x.i]):'')):'';
+ if(focusId!==x.i){els[focusId]?.classList.remove('live');focusId=x.i}
+ if(playing)els[focusId].classList.add('live');
+ let text=$('sub').textContent;if(text!==prevCaption){host('caption',{text});prevCaption=text}
+}
+
+function go(f){f=Math.min(end-.001,Math.max(f,0));host('seek',{f});tick(f)}
+function mode(v){if(playing)stop();after=v;$$('.switch button').forEach((b,i)=>b.classList.toggle('active',i===+v));tick(current)}
+function mute(){muted=!muted;host('mute',{muted});$('volume').innerHTML=icon(muted?'mute':'sound')}
+function showCC(){cc=!cc;$('showcc').classList.toggle('on',cc);tick(current)}
+function jump(dir){stop();let a=cuts.map(c=>c.a);go(dir>0?(a.find(f=>f>current+1)??end-1):(a.reverse().find(f=>f<current-1)??0))}
+function ended(error){playing=false;$('toggle').innerHTML=icon('play');els[focusId]?.classList.remove('live');bound=end;if(error)notice('原片预览失败。可以继续编辑文字，请在达芬奇中核对画面。')}
+function stop(){if(playing)host('stop');ended(false)}
+function play(){
+ if(playing){stop();return}
+ if(current>=end-1&&bound===end)go(0);
+ if(after&&!cuts.length)return;
+ if(after&&!cuts.some(c=>c.b>current)&&bound===end)go(cuts[0].a);
+ let playlist=after?cuts:D.names.map((_,src)=>({src,a:D.offsets[src],b:D.offsets[src+1]}));
+ let runs=playlist.filter(c=>c.b>current&&c.a<bound).map(c=>[c.src,Math.max(current,c.a),Math.min(c.b,bound)]);
+ if(!runs.length){ended(false);return}
+ playing=true;$('toggle').innerHTML=icon('pause');host('play',{runs})
+}
+function audition(cut,pad){pending();stop();mode(cut);let a=w[sel[0]].a,b=w[sel.at(-1)].b;
+ if(cut){const l=w.filter(x=>keep[x.i]&&x.b<=a).at(-1),r=w.find(x=>keep[x.i]&&x.a>=b);a=l?l.b:a;b=r?r.a:b}
+ go(a-pad);bound=Math.min(end,b+pad);play()}
+function finish(action){
+ pending();stop();
+ if(action==='write'&&!subsOnly&&cuts.some(c=>c.b-c.a<.9999)){notice('有单独保留的区间不足一帧，请调整相邻选区。');return}
+ const chosen=keep.flatMap((v,i)=>v?[i]:[]);
+ if(!chosen.length)return;
+ const payload={keep:chosen,labels,action,cues:cues.map(c=>[c.ids[0],c.ids.at(-1),c.text])};
+ $('export').disabled=$('srt').disabled=true;
+ host('finish',payload)
+}
+function layout(){
+ const b=document.querySelector('.screen').getBoundingClientRect();host('rect',{box:[b.left,b.top,b.width,b.height]})
+}
+let prevCaption='';
+window.onresize=()=>{wave();layout();$('pop').hidden=true};
+$('track').textContent='V'+D.track+' · '+D.names.length+' 个片段';
+$('export').hidden=subsOnly&&D.busy;
+if(subsOnly)$$('nav button').slice(0,2).forEach(el=>el.disabled=true);
+$('volume').innerHTML=icon('sound');
+build();notice(D.warning);tab(subsOnly?2:1);go(current);
+new ResizeObserver(()=>requestAnimationFrame(layout)).observe(document.querySelector('.screen'));layout();
+host('ready')
+</script></body></html>
